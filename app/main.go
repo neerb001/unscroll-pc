@@ -725,7 +725,7 @@ func (m model) viewSlot(p palet) string {
 	}
 	switch {
 	case m.stil():
-		regels[2] = lipgloss.NewStyle().Bold(true).Render(m.t("lock.sleeptitle", m.ouders.Avondslot.Stil))
+		regels[2] = lipgloss.NewStyle().Bold(true).Render(m.t("lock.sleeptitle", stilTijd(m.ouders, m.nu)))
 		regels[3] = dim.Render(m.t("lock.sleepsub", m.ouders.Avondslot.Open))
 	default:
 		if m.ouders.Avondslot.LezenMag {
@@ -735,7 +735,7 @@ func (m model) viewSlot(p palet) string {
 			regels = append(regels, m.t("lock.listen"))
 		}
 		if _, ok := totStil(m.ouders, m.nu); ok {
-			regels = append(regels, "", dim.Render(m.t("lock.silentat", m.ouders.Avondslot.Stil)))
+			regels = append(regels, "", dim.Render(m.t("lock.silentat", stilTijd(m.ouders, m.nu))))
 		}
 	}
 	regels = append(regels, dim.Render(m.t("lock.help")), "", dim.Render(m.t("lock.night")))

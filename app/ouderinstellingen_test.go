@@ -111,6 +111,14 @@ func TestOuderInstellingenScherm(t *testing.T) {
 	} else if uit, _ := pasYAMLAan([]byte("avondslot:\n  stil: \"21:00\"\n"), []wijziging{{"avondslot.stil", "uit"}}); !strings.Contains(string(uit), `stil: ""`) {
 		t.Errorf("stiltijd uit:\n%s", uit)
 	}
+	m = toets(m, "down") // vrijdag en zaterdag: staat op "zoals schooldagen", → begint bij 21:30
+	if !strings.Contains(m.View(), "zoals schooldagen") {
+		t.Errorf("weekend hoort eerst als schooldagen te staan:\n%s", m.View())
+	}
+	m = toets(m, "right")
+	if m.ouders.Avondslot.StilWeekend != "21:30" {
+		t.Errorf("weekend na →: %q (%s)", m.ouders.Avondslot.StilWeekend, m.oi.melding)
+	}
 	for i := 0; i < 3; i++ { // naar het model
 		m = toets(m, "down")
 	}

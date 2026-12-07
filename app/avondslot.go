@@ -80,30 +80,52 @@ func bewaarPauze(tot time.Time) {
 	_ = veiligSchrijven(pauzePad(), data, 0o644)
 }
 
-// isStil: vanaf de stiltijd (avondslot.stil) is alles uit tot de opening, ook lezen en
-// luisteren: het is echt tijd om te slapen. Leeg: geen stiltijd.
+// De stiltijd (avondslot.stil): vanaf dan is alles uit tot de opening, ook lezen en luisteren:
+// het is echt tijd om te slapen. Leeg: geen stiltijd. Vrijdag- en zaterdagavond kan een eigen
+// tijd hebben (stil_weekend); leeg betekent: net als doordeweeks.
+
+// avondVan: bij welke avond hoort tijdstip t? Na middernacht, voor de opening, nog bij gisteravond.
+func avondVan(o Ouders, t time.Time) time.Time {
+	if t.Hour()*60+t.Minute() < klokMinuten(o.Avondslot.Open, 7*60) {
+		return t.AddDate(0, 0, -1)
+	}
+	return t
+}
+
+// stilTijd: de stiltijd van de avond van t, als tekst ("" = geen).
+func stilTijd(o Ouders, t time.Time) string {
+	switch avondVan(o, t).Weekday() {
+	case time.Friday, time.Saturday:
+		if o.Avondslot.StilWeekend != "" {
+			return o.Avondslot.StilWeekend
+		}
+	}
+	return o.Avondslot.Stil
+}
+
 func isStil(o Ouders, t time.Time) bool {
-	s := klokMinuten(o.Avondslot.Stil, -1)
+	s := klokMinuten(stilTijd(o, t), -1)
 	if s < 0 {
 		return false
 	}
 	nu := t.Hour()*60 + t.Minute()
 	open := klokMinuten(o.Avondslot.Open, 7*60)
-	if s < open { // na middernacht
-		return nu >= s && nu < open
+	if nu < open { // na middernacht: stil sinds gisteravond, of sinds een tijd na middernacht
+		return s >= open || nu >= s
 	}
-	return nu >= s || nu < open
+	return s >= open && nu >= s
 }
 
-// totStil: hoe lang het nog duurt tot de stiltijd (false als er geen is of als het al stil is).
+// totStil: hoe lang het nog duurt tot de stiltijd van deze avond (false als er geen is of als
+// het al stil is).
 func totStil(o Ouders, t time.Time) (time.Duration, bool) {
-	s := klokMinuten(o.Avondslot.Stil, -1)
+	s := klokMinuten(stilTijd(o, t), -1)
 	if s < 0 || isStil(o, t) {
 		return 0, false
 	}
 	d := time.Date(t.Year(), t.Month(), t.Day(), s/60, s%60, 0, 0, t.Location())
-	if !d.After(t) {
-		d = d.AddDate(0, 0, 1)
+	if s < klokMinuten(o.Avondslot.Open, 7*60) && !d.After(t) {
+		d = d.AddDate(0, 0, 1) // na middernacht
 	}
 	return d.Sub(t), true
 }

@@ -646,7 +646,7 @@ func (m *model) luisterSlot() tea.Cmd {
 			m.l.stilGemeld = false
 		case !m.l.stilGemeld:
 			m.l.stilGemeld = true
-			m.zegLang(m.t("listen.silentsoon", m.ouders.Avondslot.Stil))
+			m.zegLang(m.t("listen.silentsoon", stilTijd(m.ouders, m.nu)))
 		}
 	}
 	if !m.dicht() {
@@ -1047,7 +1047,7 @@ func (m model) viewNu(p palet, breed int) string {
 		regels = append(regels, dim.Render(m.t("sys.volume")+fmt.Sprintf(" %d%%", m.vol)+m.t("sys.maxvol", m.ouders.MaxVolume)))
 	}
 	if over, ok := totStil(m.ouders, m.nu); ok && over <= time.Hour && m.nu.After(m.ontgrendeld) {
-		regels = append(regels, dim.Render(m.t("listen.silentat", m.ouders.Avondslot.Stil)))
+		regels = append(regels, dim.Render(m.t("listen.silentat", stilTijd(m.ouders, m.nu))))
 	}
 	if m.dicht() {
 		regels = append(regels, "", lipgloss.NewStyle().Foreground(p.geel).Width(breed).Render(m.t("listen.lockonly")))

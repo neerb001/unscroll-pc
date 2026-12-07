@@ -30,6 +30,25 @@ func TestStiltijd(t *testing.T) {
 	if _, ok := totStil(o, op(22, 0)); ok {
 		t.Error("na de stiltijd is er geen 'nog even'")
 	}
+	// vrijdag en zaterdag later; de nacht erna hoort nog bij die avond
+	o.Avondslot.StilWeekend = "22:00"
+	vr := func(dag, u, mi int) time.Time { return time.Date(2026, 11, dag, u, mi, 0, 0, ams) } // 13 = vrijdag
+	for _, g := range []struct {
+		dag, u, mi int
+		stil       bool
+	}{{13, 21, 30, false}, {13, 22, 0, true}, {14, 2, 0, true}, {14, 21, 30, false}, {14, 22, 0, true},
+		{15, 21, 0, true}, {15, 20, 59, false}, {12, 21, 0, true}, {16, 6, 0, true}} {
+		if got := isStil(o, vr(g.dag, g.u, g.mi)); got != g.stil {
+			t.Errorf("%s: stil=%v, wil %v", vr(g.dag, g.u, g.mi).Format("Mon 15:04"), got, g.stil)
+		}
+	}
+	if d, ok := totStil(o, vr(13, 21, 0)); !ok || d != time.Hour || stilTijd(o, vr(14, 1, 0)) != "22:00" {
+		t.Errorf("vrijdag 21:00: nog %v %v", d, ok)
+	}
+	o.Avondslot.StilWeekend = ""
+	if !isStil(o, vr(13, 21, 0)) {
+		t.Error("zonder weekendtijd geldt de gewone stiltijd")
+	}
 	o.Avondslot.Stil = "00:30" // na middernacht
 	if isStil(o, op(23, 0)) || !isStil(o, op(1, 0)) {
 		t.Error("stiltijd na middernacht klopt niet")
