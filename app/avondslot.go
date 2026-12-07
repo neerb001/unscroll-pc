@@ -79,3 +79,31 @@ func bewaarPauze(tot time.Time) {
 	}{tot})
 	_ = veiligSchrijven(pauzePad(), data, 0o644)
 }
+
+// isStil: vanaf de stiltijd (avondslot.stil) is alles uit tot de opening, ook lezen en
+// luisteren: het is echt tijd om te slapen. Leeg: geen stiltijd.
+func isStil(o Ouders, t time.Time) bool {
+	s := klokMinuten(o.Avondslot.Stil, -1)
+	if s < 0 {
+		return false
+	}
+	nu := t.Hour()*60 + t.Minute()
+	open := klokMinuten(o.Avondslot.Open, 7*60)
+	if s < open { // na middernacht
+		return nu >= s && nu < open
+	}
+	return nu >= s || nu < open
+}
+
+// totStil: hoe lang het nog duurt tot de stiltijd (false als er geen is of als het al stil is).
+func totStil(o Ouders, t time.Time) (time.Duration, bool) {
+	s := klokMinuten(o.Avondslot.Stil, -1)
+	if s < 0 || isStil(o, t) {
+		return 0, false
+	}
+	d := time.Date(t.Year(), t.Month(), t.Day(), s/60, s%60, 0, 0, t.Location())
+	if !d.After(t) {
+		d = d.AddDate(0, 0, 1)
+	}
+	return d.Sub(t), true
+}

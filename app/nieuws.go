@@ -19,6 +19,10 @@ type nieuwsItem struct {
 
 // nieuwsLijst: nieuwste bovenaan.
 var nieuwsLijst = []nieuwsItem{
+	{"v0.39.0", [2]string{
+		"Snel pauze: druk op Shift+Enter en je luisterboek of muziek stopt meteen, waar je ook bent, ook als er sommen op het scherm staan. Nog een keer Shift+Enter en het gaat verder.",
+		"Quick pause: press Shift+Enter and your audiobook or music stops right away, wherever you are, even when there are sums on the screen. Press Shift+Enter again to carry on.",
+	}},
 	{"v0.38.0", [2]string{
 		"Missie Bliep: nu staat er elke dag een baas klaar! Kon je een dag niet? Dan heb je de volgende dag twee gevechten. Er zijn vier nieuwe bazen, en na het eerste schip gaat het verhaal verder: op de maan, op Mars en bij Bliep thuis.",
 		"Mission Bliep: now there's a boss waiting every day! Missed a day? Then you get two fights the next day. There are four new bosses, and after the first ship the story goes on: on the Moon, on Mars and at Bliep's home.",

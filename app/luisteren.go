@@ -156,7 +156,9 @@ type luister struct {
 	nu       *afspelen
 	pollID   int
 	slaapTot time.Time
-	slaapMin int
+	// stilGemeld: het seintje "zo gaat het geluid uit" is gegeven
+	stilGemeld bool
+	slaapMin   int
 }
 
 func nieuwLuister(g Geheimen) *luister {
@@ -627,7 +629,27 @@ func (m *model) pauzeCmd(aan bool) tea.Cmd {
 // luisterSlot wordt elke tik aangeroepen: tijdens het avondslot alleen een luisterboek, met slaaptimer.
 func (m *model) luisterSlot() tea.Cmd {
 	a := m.l.nu
-	if !m.dicht() || a == nil {
+	if a == nil {
+		return nil
+	}
+	if m.stil() {
+		m.zeg(m.t("listen.silentstop"))
+		return m.stopHuidig(true)
+	}
+	if over, ok := totStil(m.ouders, m.nu); ok && m.nu.After(m.ontgrendeld) {
+		// de slaaptimer loopt nooit langer door dan de stiltijd, en tien minuten van tevoren een seintje
+		if eind := m.nu.Add(over); !m.l.slaapTot.IsZero() && m.l.slaapTot.After(eind) {
+			m.l.slaapTot = eind
+		}
+		switch {
+		case over > 10*time.Minute:
+			m.l.stilGemeld = false
+		case !m.l.stilGemeld:
+			m.l.stilGemeld = true
+			m.zegLang(m.t("listen.silentsoon", m.ouders.Avondslot.Stil))
+		}
+	}
+	if !m.dicht() {
 		return nil
 	}
 	if a.soort != soortBoek || !m.ouders.Avondslot.LuisterboekMag {
@@ -1023,6 +1045,9 @@ func (m model) viewNu(p palet, breed int) string {
 	}
 	if m.vol >= 0 {
 		regels = append(regels, dim.Render(m.t("sys.volume")+fmt.Sprintf(" %d%%", m.vol)+m.t("sys.maxvol", m.ouders.MaxVolume)))
+	}
+	if over, ok := totStil(m.ouders, m.nu); ok && over <= time.Hour && m.nu.After(m.ontgrendeld) {
+		regels = append(regels, dim.Render(m.t("listen.silentat", m.ouders.Avondslot.Stil)))
 	}
 	if m.dicht() {
 		regels = append(regels, "", lipgloss.NewStyle().Foreground(p.geel).Width(breed).Render(m.t("listen.lockonly")))

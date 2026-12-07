@@ -9,6 +9,7 @@ avondslot:
   open: "07:00"            # everything opens again from this time
   lezen_mag: true          # e-books stay available during quiet time
   luisterboek_mag: true    # audiobook with sleep timer stays available
+  stil: ""                 # from this time everything is off, sound too, until "open" (e.g. "21:00"; "" = never)
 
 # PIN for parent mode (set it with sudo unscroll-ouder), or create the hash with:
 #   unscroll --pin-hash 1234

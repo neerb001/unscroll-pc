@@ -85,6 +85,7 @@ type Ouders struct {
 		Open           string `yaml:"open"`
 		LezenMag       bool   `yaml:"lezen_mag"`
 		LuisterboekMag bool   `yaml:"luisterboek_mag"`
+		Stil           string `yaml:"stil"` // vanaf deze tijd is alles uit, ook het geluid ("" = niet)
 	} `yaml:"avondslot"`
 	PinSHA256 string `yaml:"pin_sha256"`
 	MaxVolume int    `yaml:"max_volume"`

@@ -96,7 +96,22 @@ func TestOuderInstellingenScherm(t *testing.T) {
 	if m.ouders.Avondslot.Schooldagen != "20:15" {
 		t.Errorf("schooldagen na →: %q (%s)", m.ouders.Avondslot.Schooldagen, m.oi.melding)
 	}
-	for i := 0; i < 7; i++ { // naar het model
+	for i := 0; i < 5; i++ { // naar "alles uit om"
+		m = toets(m, "down")
+	}
+	if !strings.Contains(m.View(), "uit") {
+		t.Errorf("stiltijd hoort eerst uit te staan:\n%s", m.View())
+	}
+	m = toets(m, "right") // uit → 21:00
+	if m.ouders.Avondslot.Stil != "21:00" {
+		t.Errorf("stiltijd na →: %q (%s)", m.ouders.Avondslot.Stil, m.oi.melding)
+	}
+	if _, err := pasYAMLAan([]byte("avondslot:\n  stil: \"21:00\"\n"), []wijziging{{"avondslot.stil", "uit"}}); err != nil {
+		t.Errorf("stiltijd uit: %v", err)
+	} else if uit, _ := pasYAMLAan([]byte("avondslot:\n  stil: \"21:00\"\n"), []wijziging{{"avondslot.stil", "uit"}}); !strings.Contains(string(uit), `stil: ""`) {
+		t.Errorf("stiltijd uit:\n%s", uit)
+	}
+	for i := 0; i < 3; i++ { // naar het model
 		m = toets(m, "down")
 	}
 	m = toets(m, "left")

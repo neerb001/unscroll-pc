@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"cmp"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -45,6 +46,7 @@ type instelling struct {
 	stap      int
 	keuzes    []string
 	verborgen bool // wel toegestaan, niet in de lijst (zoals de coördinaten)
+	uitMag    bool // een tijd die ook "uit" mag staan (dan leeg in ouders.yaml)
 }
 
 var instellingen = []instelling{
@@ -53,6 +55,7 @@ var instellingen = []instelling{
 	{sleutel: "avondslot.open", label: "pset.open", soort: instTijd},
 	{sleutel: "avondslot.lezen_mag", label: "pset.readok", soort: instBool},
 	{sleutel: "avondslot.luisterboek_mag", label: "pset.bookok", soort: instBool},
+	{sleutel: "avondslot.stil", label: "pset.silent", soort: instTijd, uitMag: true},
 	{sleutel: "max_volume", label: "pset.maxvol", soort: instGetal, min: 10, max: 100, stap: 5},
 	{sleutel: "maatje.aan", label: "pset.buddyon", soort: instBool},
 	{sleutel: "maatje.model", label: "pset.model", soort: instKeuze, keuzes: []string{"claude-haiku-5-5", "claude-sonnet-5-5", "claude-opus-5-5"}},
@@ -108,6 +111,9 @@ func (i instelling) controleer(w string) (string, string, error) {
 		}
 		return strconv.FormatFloat(f, 'f', 4, 64), "!!float", nil
 	case instTijd:
+		if i.uitMag && (strings.EqualFold(w, "uit") || strings.EqualFold(w, "off")) {
+			return "", "!!str", nil
+		}
 		if !tijdPatroon.MatchString(w) {
 			return "", "", errors.New("a time like 20:00")
 		}
@@ -319,7 +325,7 @@ func (m *model) huidigeWaarde(sleutel string) string {
 	a, mj := o.Avondslot, o.Maatje
 	waarden := map[string]any{
 		"avondslot.schooldagen": a.Schooldagen, "avondslot.weekend": a.Weekend, "avondslot.open": a.Open,
-		"avondslot.lezen_mag": a.LezenMag, "avondslot.luisterboek_mag": a.LuisterboekMag, "max_volume": o.MaxVolume,
+		"avondslot.stil": cmp.Or(a.Stil, m.t("pset.off")), "avondslot.lezen_mag": a.LezenMag, "avondslot.luisterboek_mag": a.LuisterboekMag, "max_volume": o.MaxVolume,
 		"maatje.aan": mj.Aan, "maatje.model": mj.Model, "maatje.leeftijd": mj.Leeftijd,
 		"maatje.max_minuten_per_dag": mj.MaxMinutenPerDag, "maatje.pauze_na_minuten": mj.PauzeNaMinuten,
 		"maatje.vrije_vragen_per_dag": mj.VrijeVragenPerDag, "maatje.huiswerk_sessies_per_dag": mj.HuiswerkSessiesPerDag,
@@ -414,10 +420,14 @@ func (m *model) toetsOuderInst(msg tea.KeyMsg) (tea.Cmd, bool) {
 			nieuw = inst.keuzes[(i+stap+len(inst.keuzes))%len(inst.keuzes)]
 		case instTijd:
 			t, err := time.Parse("15:04", huidig)
-			if err != nil {
-				t, _ = time.Parse("15:04", "20:00")
+			switch {
+			case err == nil:
+				nieuw = t.Add(time.Duration(stap*15) * time.Minute).Format("15:04")
+			case inst.uitMag:
+				nieuw = "21:00" // stond uit: begin bij een gewone bedtijd
+			default:
+				nieuw = "20:00"
 			}
-			nieuw = t.Add(time.Duration(stap*15) * time.Minute).Format("15:04")
 		default:
 			return nil
 		}

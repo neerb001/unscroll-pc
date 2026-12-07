@@ -142,7 +142,15 @@ func leesStatus(taal string) tea.Cmd {
 
 func (m model) Init() tea.Cmd { return tea.Batch(tick(), leesStatus(m.inst.Taal)) }
 
-func (m model) dicht() bool { return isDicht(m.ouders, m.nu) && m.nu.After(m.ontgrendeld) }
+func (m model) dicht() bool {
+	return (isDicht(m.ouders, m.nu) || isStil(m.ouders, m.nu)) && m.nu.After(m.ontgrendeld)
+}
+
+// stil: na de stiltijd is alles uit, ook lezen en luisteren.
+func (m model) stil() bool { return isStil(m.ouders, m.nu) && m.nu.After(m.ontgrendeld) }
+
+// magNu: mag dit tabblad open tijdens het avondslot (en niets meer na de stiltijd)?
+func (m model) magNu(tab int) bool { return !m.stil() && magTijdensSlot(m.ouders, tab) }
 
 func (m *model) zeg(s string) { m.melding = s; m.meldingTot = time.Now().Add(4 * time.Second) }
 
@@ -151,8 +159,12 @@ func (m *model) naarTab(t int) tea.Cmd {
 		m.zeg(m.t("gate.first"))
 		m.poort.vanTab, t = t, tabStart // na de sommen gaat het daarheen
 	}
-	if m.dicht() && t != tabStart && t != tabSysteem && !magTijdensSlot(m.ouders, t) {
-		m.zeg(m.t("lock.only"))
+	if m.dicht() && t != tabStart && t != tabSysteem && !m.magNu(t) {
+		if m.stil() {
+			m.zeg(m.t("lock.sleeping"))
+		} else {
+			m.zeg(m.t("lock.only"))
+		}
 		t = tabStart
 	}
 	m.tab = t
@@ -222,7 +234,7 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			m.ouderModus, m.ouderPin, m.oi.open, m.diag.open = false, "", false, false
 			m.zeg(m.t("msg.parentauto"))
 		}
-		if m.dicht() && m.tab != tabSysteem && !magTijdensSlot(m.ouders, m.tab) {
+		if m.dicht() && m.tab != tabSysteem && !m.magNu(m.tab) {
 			m.tab = tabStart
 		}
 		if m.tab != tabSysteem && m.tab != tabStart && m.poortDicht() { // nieuwe ronde, of na de ouderstand
@@ -303,6 +315,9 @@ func (m model) toets(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 	m.laatsteToets = time.Now()
 	if k == "ctrl+c" || k == "ctrl+z" || k == "ctrl+\\" {
 		return m, nil // in de kioskstand kun je de app niet zomaar afsluiten
+	}
+	if k == pauzeToets { // overal, ook bij de sommen of de pincode: even pauze
+		return m, m.pauzeOveral()
 	}
 
 	// pincode voor de ouders
@@ -708,11 +723,20 @@ func (m model) viewSlot(p palet) string {
 		dim.Render(m.t("lock.sub", m.ouders.Avondslot.Open)),
 		"",
 	}
-	if m.ouders.Avondslot.LezenMag {
-		regels = append(regels, m.t("lock.read"))
-	}
-	if m.ouders.Avondslot.LuisterboekMag {
-		regels = append(regels, m.t("lock.listen"))
+	switch {
+	case m.stil():
+		regels[2] = lipgloss.NewStyle().Bold(true).Render(m.t("lock.sleeptitle", m.ouders.Avondslot.Stil))
+		regels[3] = dim.Render(m.t("lock.sleepsub", m.ouders.Avondslot.Open))
+	default:
+		if m.ouders.Avondslot.LezenMag {
+			regels = append(regels, m.t("lock.read"))
+		}
+		if m.ouders.Avondslot.LuisterboekMag {
+			regels = append(regels, m.t("lock.listen"))
+		}
+		if _, ok := totStil(m.ouders, m.nu); ok {
+			regels = append(regels, "", dim.Render(m.t("lock.silentat", m.ouders.Avondslot.Stil)))
+		}
 	}
 	regels = append(regels, dim.Render(m.t("lock.help")), "", dim.Render(m.t("lock.night")))
 	if m.melding != "" && time.Now().Before(m.meldingTot) {
@@ -940,6 +964,9 @@ func main() {
 	}
 	// niet de terminal naar de achtergrondkleur vragen: niet elke console antwoordt
 	lipgloss.SetHasDarkBackground(true)
+	if home, err := os.UserHomeDir(); err == nil {
+		zorgVoorFootToetsen(home) // Shift+Enter als pauzetoets, ook op oudere installaties
+	}
 	begin := nieuwModel()
 	p := tea.NewProgram(begin, tea.WithAltScreen())
 	startWaakhond(func() {
