@@ -965,7 +965,12 @@ func main() {
 	// niet de terminal naar de achtergrondkleur vragen: niet elke console antwoordt
 	lipgloss.SetHasDarkBackground(true)
 	if home, err := os.UserHomeDir(); err == nil {
-		zorgVoorFootToetsen(home) // Shift+Enter als pauzetoets, ook op oudere installaties
+		// Shift+Enter als pauzetoets, ook op oudere installaties. foot leest zijn instellingen alleen
+		// bij het starten: net aangevuld, dan meteen stoppen, zodat de kiosk foot opnieuw start
+		// (een tel zwart scherm, één keer).
+		if zorgVoorFootToetsen(home) && os.Getenv("TERM") == "foot" {
+			return
+		}
 	}
 	begin := nieuwModel()
 	p := tea.NewProgram(begin, tea.WithAltScreen())
