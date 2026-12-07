@@ -22,8 +22,11 @@ func draai(timeout time.Duration, naam string, args ...string) (string, error) {
 	return strings.TrimSpace(string(out)), err
 }
 
+// wifiStatus: met --rescan no, anders laat nmcli de wifikaart opnieuw naar netwerken zoeken
+// als de vorige zoektocht ouder is dan een halve minuut. Dat zoeken haalt de kaart even van zijn
+// kanaal af; op de Eee PC gaf dat elke paar minuten een hapering in de muziek.
 func wifiStatus(taal string) string {
-	out, err := draai(2*time.Second, "nmcli", "-t", "-f", "ACTIVE,SSID,SIGNAL", "dev", "wifi")
+	out, err := draai(2*time.Second, "nmcli", "-t", "-f", "ACTIVE,SSID,SIGNAL", "dev", "wifi", "list", "--rescan", "no")
 	if err != nil {
 		return tr(taal, "wifi.unknown")
 	}

@@ -48,6 +48,9 @@ func (s *Speler) start() error {
 		s.cmd = exec.Command(pad, "--idle=yes", "--no-video", "--no-terminal", "--config=no", "--ytdl=no",
 			"--load-scripts=no", "--audio-display=no", "--keep-open=no", "--volume=100",
 			"--cache=yes", "--demuxer-max-bytes=8MiB", "--demuxer-max-back-bytes=2MiB",
+			// een ruimere geluidsbuffer (standaard 0,2 s): als een trage computer even druk is
+			// (scherm tekenen, een update), speelt de geluidskaart gewoon door
+			"--audio-buffer=1",
 			"--input-ipc-server="+s.sock)
 		stopMetOuder(s.cmd)
 		if err := s.cmd.Start(); err != nil {
