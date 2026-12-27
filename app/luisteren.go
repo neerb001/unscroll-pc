@@ -230,12 +230,14 @@ func (m *model) huidigeLijst() *lijst {
 	return &(*s)[len(*s)-1]
 }
 
-// luisterOpen zorgt dat de gekozen bron een lijst heeft (bij de eerste keer openen).
+// luisterOpen zorgt dat de gekozen bron een lijst heeft (bij de eerste keer openen). Lukte het
+// laden niet (bijvoorbeeld net na het aanzetten, toen de wifi nog niet verbonden was), dan
+// probeert hij het opnieuw, zodat de foutmelding niet blijft staan tot iemand r drukt.
 func (m *model) luisterOpen() tea.Cmd {
 	if m.dicht() {
 		m.l.bron = bronBoeken
 	}
-	if len(*m.stapel()) > 0 {
+	if st := *m.stapel(); len(st) > 1 || len(st) == 1 && (st[0].fout == "" || st[0].laden) {
 		return nil
 	}
 	return m.laadWortel()

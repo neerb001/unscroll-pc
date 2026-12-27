@@ -425,3 +425,17 @@ func TestSlaaptimer(t *testing.T) {
 
 // tabToets: de cijfertoets van een tabblad (de nummers kunnen verschuiven als er een bijkomt).
 func tabToets(tab int) string { return strconv.Itoa(tab) }
+
+func TestLijstOpnieuwNaFout(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
+	m, _ := testModel(t, Geheimen{})
+	m.l.bron = bronRadio
+	*m.stapel() = []lijst{{titel: "x", fout: "no network"}}
+	if m.luisterOpen(); len(*m.stapel()) != 1 || (*m.stapel())[0].fout != "" {
+		t.Errorf("een lijst die niet laadde hoort opnieuw te laden: %+v", *m.stapel())
+	}
+	*m.stapel() = []lijst{{titel: "x"}, {titel: "y", fout: "fout"}}
+	if m.luisterOpen() != nil || len(*m.stapel()) != 2 {
+		t.Error("een dieper scherm laat hij staan")
+	}
+}

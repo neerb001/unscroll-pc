@@ -244,8 +244,8 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			return m, m.herstart()
 		}
 		var luister tea.Cmd
-		if m.dicht() && m.tab == tabLuisteren && m.l.bron != bronBoeken {
-			luister = m.luisterOpen()
+		if m.tab == tabLuisteren {
+			luister = m.luisterOpen() // ook: een lijst die niet laadde, opnieuw proberen
 		}
 		var weer tea.Cmd
 		if m.tab == tabVandaag {
