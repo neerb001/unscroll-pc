@@ -158,7 +158,7 @@ zet_env NAVIDROME_GEBRUIKER "$(vraag 'Navidrome user for the child' "$(huidig NA
 zet_env NAVIDROME_WACHTWOORD "$(geheim 'Navidrome password')"
 echo
 echo "Audiobooks and podcasts: Audiobookshelf. Use the child's own account, so the progress is theirs."
-echo "Find the key in Audiobookshelf: Settings > Users > (child) > API token, or Settings > API Keys."
+echo "Make an API key in Audiobookshelf: Settings > API Keys, for the child's account (Audiobookshelf 3 no longer accepts the old user API token)."
 zet_env ABS_URL "$(vraag 'Audiobookshelf address, for example http://192.168.1.10:13378' "$(huidig ABS_URL)")"
 zet_env ABS_TOKEN "$(geheim 'Audiobookshelf API token or API key of the child account')"
 echo

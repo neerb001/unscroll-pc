@@ -49,6 +49,10 @@ func (a *ABS) doe(methode, pad string, in, uit any) error {
 		return err
 	}
 	defer resp.Body.Close()
+	if resp.StatusCode == http.StatusUnauthorized || resp.StatusCode == http.StatusForbidden {
+		// Audiobookshelf 3 accepteert de oude gebruikerstokens niet meer, alleen API-sleutels
+		return fmt.Errorf("audiobookshelf: %s: key not accepted, make an API key in Audiobookshelf (Settings > API Keys) and enter it with sudo unscroll-ouder", resp.Status)
+	}
 	if resp.StatusCode >= 300 {
 		return fmt.Errorf("audiobookshelf: %s", resp.Status)
 	}
